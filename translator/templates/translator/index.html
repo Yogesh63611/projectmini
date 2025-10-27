@@ -9,7 +9,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     {% load static %}
     <link rel="stylesheet" href="{% static 'translator/css/style.css' %}">
+
+    <!-- ✅ Add a virtual keyboard CSS library -->
+    <link rel="stylesheet" href="https://unpkg.com/simple-keyboard@latest/build/css/index.css">
+
+    <!-- Choices.js CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css">
+
+    <!-- Choices.js JS -->
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+
 </head>
+
 <body>
     <div class="container">
         <header class="header">
@@ -33,57 +44,26 @@
             <div class="language-selector-bar">
                 <div class="language-select-wrapper">
                     <label for="source-lang">From</label>
-                    <select id="source-lang" class="language-select">
-                        <option value="auto">Auto Detect</option>
-                        <option value="en">English</option>
-                        <option value="es">Spanish</option>
-                        <option value="fr">French</option>
-                        <option value="de">German</option>
-                        <option value="it">Italian</option>
-                        <option value="pt">Portuguese</option>
-                        <option value="ru">Russian</option>
-                        <option value="ja">Japanese</option>
-                        <option value="ko">Korean</option>
-                        <option value="zh">Chinese</option>
-                        <option value="ar">Arabic</option>
-                        <option value="hi">Hindi</option>
-                        <option value="tr">Turkish</option>
-                        <option value="nl">Dutch</option>
-                        <option value="pl">Polish</option>
-                    </select>
+                    <select id="source-lang" class="language-select"></select>
+
                 </div>
 
                 <button class="swap-btn" id="swap-btn" title="Swap languages">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
                     </svg>
-                </button>
+                </button> 
 
                 <div class="language-select-wrapper">
                     <label for="target-lang">To</label>
-                    <select id="target-lang" class="language-select">
-                        <option value="es">Spanish</option>
-                        <option value="en">English</option>
-                        <option value="fr">French</option>
-                        <option value="de">German</option>
-                        <option value="it">Italian</option>
-                        <option value="pt">Portuguese</option>
-                        <option value="ru">Russian</option>
-                        <option value="ja">Japanese</option>
-                        <option value="ko">Korean</option>
-                        <option value="zh">Chinese</option>
-                        <option value="ar">Arabic</option>
-                        <option value="hi">Hindi</option>
-                        <option value="tr">Turkish</option>
-                        <option value="nl">Dutch</option>
-                        <option value="pl">Polish</option>
-                    </select>
+                    <select id="target-lang" class="language-select"></select>
+
                 </div>
             </div>
 
             <div class="translation-panels">
                 <div class="panel input-panel">
-                    <div class="panel-header">
+                    <div class="panel-header marginx">
                         <span class="panel-title">Source Text</span>
                         <span class="char-count" id="char-count">0 / 5000</span>
                     </div>
@@ -93,13 +73,19 @@
                         placeholder="Enter text to translate..."
                         maxlength="5000"
                     ></textarea>
+                    
+                    <div class="simple-keyboard" id="keyboard-container"></div>
+
+                    <!-- ✅ Add toggle for virtual keyboard -->
                     <div class="panel-footer">
                         <button class="clear-btn" id="clear-btn">Clear</button>
+                        <button class="keyboard-toggle-btn" id="keyboard-toggle-btn" style="display:none">Keyboard</button>
+
                     </div>
                 </div>
 
                 <div class="panel output-panel">
-                    <div class="panel-header">
+                    <div class="panel-header marginz">
                         <span class="panel-title">Translation</span>
                         <button class="copy-btn" id="copy-btn" title="Copy to clipboard">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -120,7 +106,7 @@
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M5 12h14M12 5l7 7-7 7"/>
                     </svg>
-                    Translate
+                    Translates
                 </button>
             </div>
 
@@ -133,6 +119,254 @@
         </footer>
     </div>
 
+    <!-- ✅ Keyboard & main scripts -->
+    <script src="https://unpkg.com/simple-keyboard@latest/build/index.js"></script>
     <script src="{% static 'translator/js/script.js' %}"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const keyboardContainer = document.getElementById("keyboard-container");
+  const toggleBtn = document.getElementById("keyboard-toggle-btn");
+  const sourceText = document.getElementById("source-text");
+  const sourceLang = document.getElementById("source-lang");
+
+  keyboardContainer.style.display = "none";
+
+
+
+  let keyboardVisible = false;
+
+  // ✅ Define layouts per language including Hindi, Kannada, Telugu, Tamil, Arabic
+    const layouts = {
+    en: {
+        default: [
+        "` 1 2 3 4 5 6 7 8 9 0 - = {bksp}",
+        "q w e r t y u i o p [ ] \\",
+        "a s d f g h j k l ; '",
+        "z x c v b n m , . /",
+        "{space}"
+        ],
+        shift: [
+        "~ ! @ # $ % ^ & * ( ) _ + {bksp}",
+        "Q W E R T Y U I O P { } |",
+        "A S D F G H J K L : \"",
+        "Z X C V B N M < > ?",
+        "{space}"
+        ]
+    },
+    hi: {
+        default: [
+        "१ २ ३ ४ ५ ६ ७ ८ ९ ० - = {bksp}",
+        "ौ ै ा ी ू ब ह ग द ज ड़",
+        "ो े ् ि ु प र क त च ट",
+        "ं म न व ल स , . /",
+        "{space}"
+        ]
+    },
+    kn: { // Kannada
+        default: [
+        "೧ ೨ ೩ ೪ ೫ ೬ ೭ ೮ ೯ ೦ - = {bksp}",
+        "ಅ ಆ ಇ ಈ ಉ ಊ ಋ ಎ ಏ ಐ ಒ ಓ ಔ",
+        "ಕ ಖ ಗ ಘ ಙ ಚ ಛ ಜ ಝ ಞ ಟ ಠ ಡ ಢ ಣ",
+        "ತ ಥ ದ ಧ ನ ಪ ಫ ಬ ಭ ಮ ಯ ರ ಲ ವ ಶ ಷ ಸ ಹ ಳ",
+        "{space}"
+        ]
+    },
+    te: { // Telugu
+        default: [
+        "౦ ౧ ౨ ౩ ౪ ౫ ౬ ౭ ౮ ౯ - = {bksp}",
+        "అ ఆ ఇ ఈ ఉ ఊ ఋ ఎ ఏ ఐ ఒ ఓ ఔ",
+        "క ఖ గ ఘ ఙ చ ఛ జ ఝ ఞ ట ఠ డ ఢ ణ",
+        "త థ ద ధ న ప ఫ బ భ మ య ర ల వ శ ష స హ",
+        "{space}"
+        ]
+    },
+    ta: { // Tamil
+        default: [
+        "௦ ௧ ௨ ௩ ௪ ௫ ௬ ௭ ௮ ௯ - = {bksp}",
+        "அ ஆ இ ஈ உ ஊ எ ஏ ஐ ஒ ஓ ஔ",
+        "க ங ச ஞ ட ண த ந ப ம ய ர ல வ ழ ள ற ன",
+        "{space}"
+        ]
+    },
+    ar: { // Arabic
+        default: [
+        "ذ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ٠ - = {bksp}",
+        "ض ص ث ق ف غ ع ه خ ح ج د",
+        "ش س ي ب ل ا ت ن م ك ط",
+        "ئ ء ؤ ر لا ى ة و ز ظ",
+        "{space}"
+        ]
+    }
+    };
+
+
+  // ✅ Initialize keyboard in the correct container
+  let keyboard = new window.SimpleKeyboard.default({
+    onChange: input => (sourceText.value = input),
+    onKeyPress: button => handleKeyPress(button),
+    layout: layouts.en,
+    theme: "hg-theme-default hg-layout-default myTheme",
+    physicalKeyboardHighlight: true,
+    display: {
+      "{bksp}": "⌫",
+      "{space}": "⎵ Space",
+    },
+    debug: false,
+    target: keyboardContainer
+  });
+
+  // ✅ Handle Shift and Caps Lock
+  function handleKeyPress(button) {
+    if (button === "{shift}" || button === "{lock}") {
+      const currentLayout = keyboard.options.layoutName;
+      const newLayout = currentLayout === "default" ? "shift" : "default";
+      keyboard.setOptions({ layoutName: newLayout });
+    }
+  }
+
+  // ✅ Toggle visibility
+  toggleBtn.addEventListener("click", () => {
+    keyboardVisible = !keyboardVisible;
+    keyboardContainer.style.display = keyboardVisible ? "block" : "none";
+  });
+
+  // ✅ Sync textarea → keyboard
+  sourceText.addEventListener("input", e => {
+    keyboard.setInput(e.target.value);
+  });
+
+  // ✅ Update layout when language changes
+  sourceLang.addEventListener("change", e => {
+    const lang = e.target.value;
+
+    // Only show keyboard toggle for supported languages
+    if (["hi", "ar", "kn", "te" ,"ta","en"].includes(lang)) {
+      toggleBtn.style.display = "inline-block";
+    } else {
+      toggleBtn.style.display = "none";
+      keyboardContainer.style.display = "none";
+      keyboardVisible = false;
+    }
+
+    // Change layout dynamically
+    keyboard.setOptions({
+      layout: layouts[lang] || layouts.en,
+      layoutName: "default"
+    });
+  });
+
+  // ✅ Hide keyboard toggle by default for non-special languages
+  if (["hi", "ar", "kn", "te" ,"ta","en"]    .includes(sourceLang.value)) {
+    toggleBtn.style.display = "none";
+  }
+});
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const languages = {
+    "auto": "Auto Detect","aa":"Afar","ab":"Abkhazian","af":"Afrikaans","ak":"Akan","am":"Amharic","an":"Aragonese","ar":"Arabic","as":"Assamese","av":"Avar","ay":"Aymara",
+    "az":"Azerbaijani","ba":"Bashkir","be":"Belarusian","bg":"Bulgarian","bh":"Bihari","bi":"Bislama","bm":"Bambara","bn":"Bengali","bo":"Tibetan","br":"Breton",
+    "bs":"Bosnian","ca":"Catalan","ce":"Chechen","ch":"Chamorro","co":"Corsican","cr":"Cree","cs":"Czech","cu":"Old Church Slavonic","cv":"Chuvash","cy":"Welsh",
+    "da":"Danish","de":"German","dv":"Divehi","dz":"Dzongkha","ee":"Ewe","el":"Greek","en":"English","eo":"Esperanto","es":"Spanish","et":"Estonian",
+    "eu":"Basque","fa":"Persian","ff":"Peul","fi":"Finnish","fj":"Fijian","fo":"Faroese","fr":"French","fy":"West Frisian","ga":"Irish","gd":"Scottish Gaelic",
+    "gl":"Galician","gn":"Guarani","gu":"Gujarati","gv":"Manx","ha":"Hausa","he":"Hebrew","hi":"Hindi","ho":"Hiri Motu","hr":"Croatian","ht":"Haitian",
+    "hu":"Hungarian","hy":"Armenian","hz":"Herero","ia":"Interlingua","id":"Indonesian","ie":"Interlingue","ig":"Igbo","ii":"Sichuan Yi","ik":"Inupiak","io":"Ido",
+    "is":"Icelandic","it":"Italian","iu":"Inuktitut","ja":"Japanese","jv":"Javanese","ka":"Georgian","kg":"Kongo","ki":"Kikuyu","kj":"Kuanyama","kk":"Kazakh",
+    "kl":"Greenlandic","km":"Cambodian","kn":"Kannada","ko":"Korean","kr":"Kanuri","ks":"Kashmiri","ku":"Kurdish","kv":"Komi","kw":"Cornish","ky":"Kirghiz",
+    "la":"Latin","lb":"Luxembourgish","lg":"Ganda","li":"Limburgian","ln":"Lingala","lo":"Laotian","lt":"Lithuanian","lv":"Latvian","mg":"Malagasy","mh":"Marshallese",
+    "mi":"Maori","mk":"Macedonian","ml":"Malayalam","mn":"Mongolian","mo":"Moldovan","mr":"Marathi","ms":"Malay","mt":"Maltese","my":"Burmese","na":"Nauruan",
+    "nd":"North Ndebele","ne":"Nepali","ng":"Ndonga","nl":"Dutch","nn":"Norwegian Nynorsk","no":"Norwegian","nr":"South Ndebele","nv":"Navajo","ny":"Chichewa","oc":"Occitan",
+    "oj":"Ojibwa","om":"Oromo","or":"Oriya","os":"Ossetian","pa":"Punjabi","pi":"Pali","pl":"Polish","ps":"Pashto","pt":"Portuguese","qu":"Quechua",
+    "rm":"Raeto Romance","rn":"Kirundi","ro":"Romanian","ru":"Russian","rw":"Rwandan","sa":"Sanskrit","sc":"Sardinian","sd":"Sindhi","sg":"Sango","sh":"Serbo-Croatian",
+    "si":"Sinhalese","sk":"Slovak","sl":"Slovenian","sm":"Samoan","sn":"Shona","so":"Somalia","sq":"Albanian","sr":"Serbian","ss":"Swati","st":"Southern Sotho",
+    "su":"Sundanese","sv":"Swedish","sw":"Swahili","ta":"Tamil","te":"Telugu","tg":"Tajik","th":"Thai","ti":"Tigrinya","tk":"Turkmen","tl":"Tagalog",
+    "tn":"Tswana","to":"Tonga","tr":"Turkish","ts":"Tsonga","tt":"Tatar","tw":"Twi","ty":"Tahitian","ug":"Uyghur","uk":"Ukrainian","ur":"Urdu",
+    "ve":"Venda","vi":"Vietnamese","vo":"Volapük","wa":"Walloon","wo":"Wolof","xh":"Xhosa","yi":"Yiddish","yo":"Yoruba","za":"Zhuang","zh":"Chinese","zu":"Zulu"
+  };
+
+  // Populate select elements
+  const populateSelect = (selectId) => {
+    const select = document.getElementById(selectId);
+    select.innerHTML = "";
+    for (const [code, name] of Object.entries(languages)) {
+      const option = document.createElement("option");
+      option.value = code;
+      option.textContent = name;
+      select.appendChild(option);
+    }
+  };
+
+  populateSelect("source-lang");
+  populateSelect("target-lang");
+
+  // Initialize Choices.js once and store instances
+  const sourceSelect = document.getElementById("source-lang");
+  const targetSelect = document.getElementById("target-lang");
+
+  const sourceChoices = new Choices(sourceSelect, { searchEnabled: true, itemSelectText: "" });
+  const targetChoices = new Choices(targetSelect, { searchEnabled: true, itemSelectText: "" });
+
+  // Swap button
+  const swapBtn = document.getElementById("swap-btn");
+  swapBtn.addEventListener("click", () => {
+    const sourceValue = sourceChoices.getValue(true);
+    const targetValue = targetChoices.getValue(true);
+
+    console.log("Before swapping: source =", sourceValue, "target =", targetValue);
+
+    // Swap values
+    sourceChoices.setChoiceByValue(targetValue); // show target's text in source
+    targetChoices.setChoiceByValue(sourceValue); // show source's text in target
+  });
+});
+</script>
+
+<script type="text/javascript" src="https://www.gstatic.com/inputtools/js/element/1/element.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const transliterateBtn = document.getElementById("transliterate-btn");
+    const targetLang = document.getElementById("target-lang");
+    const sourceText = document.getElementById("source-text");
+    let transliterationControl;
+
+    // Show/hide button based on target language
+    targetLang.addEventListener("change", () => {
+        const lang = targetLang.value;
+        console.log("[DEBUG] Target language changed:", lang);
+        if (["kn", "hi", "ta"].includes(lang)) {
+            transliterateBtn.style.display = "inline-block";
+        } else {
+            transliterateBtn.style.display = "none";
+        }
+    });
+
+    // Initialize transliteration
+    function initTransliteration(lang) {
+        console.log("[DEBUG] Initializing transliteration for:", lang);
+        try {
+            const options = {
+                sourceLanguage: 'en',
+                destinationLanguage: [lang],
+                transliterationEnabled: true
+            };
+            transliterationControl = new google.elements.transliteration.TransliterationControl(options);
+            transliterationControl.makeTransliteratable(['source-text']);
+            console.log("[DEBUG] Transliteration initialized successfully");
+        } catch (err) {
+            console.error("[ERROR] Transliteration initialization failed:", err);
+        }
+    }
+
+    transliterateBtn.addEventListener("click", () => {
+        const lang = targetLang.value;
+        console.log("[DEBUG] Transliterate button clicked, target language:", lang);
+        if (["kn", "hi", "ta"].includes(lang)) {
+            initTransliteration(lang);
+            sourceText.focus();
+        }
+    });
+});
+</script>
 </body>
 </html>
